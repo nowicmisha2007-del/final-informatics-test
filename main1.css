@@ -54,7 +54,7 @@ body {
 
 *{box-sizing:border-box;font-family:'Dela Gothic One',Arial,sans-serif}
 body{display:grid;align-items:center;padding:24px 0;color:white;font-size:18px}
-.fob{width:800px;margin:auto;padding:clamp(12px,4vw,36px)}
+.fob{width:min(800px,100%);margin:auto;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}
 form{width:100%}fieldset{min-width:0;margin:0;padding:clamp(14px,3vw,28px)}
 legend{margin:auto;color:#18251e;font-weight:900;font-size:clamp(26px,5vw,46px);text-align:center;letter-spacing:-1px}
 h1{font-size:clamp(21px,3vw,28px);line-height:1.28;margin:20px 0}
@@ -69,7 +69,15 @@ footer{margin-top:24px}header{font-weight:bold;font-size:16px}
 .knopka:last-child{background:#193b30}.knopka:last-child:hover{background:#10271f}
 nav{display:flex;gap:5px;margin:16px 0}i{flex:1;height:6px;background:#ffffff40;border-radius:4px}i.on{background:#ffc3d9}
 small{display:block;color:#ffdeea;font-size:16px;margin-bottom:16px}
-@media(max-width:580px){.row{grid-template-columns:1fr;gap:6px}.knopka{padding:10px;font-size:16px}label{font-size:16px;padding:10px}}
+@media(max-width:580px){body{padding:12px 0}.row{grid-template-columns:1fr;gap:6px}.knopka{padding:12px;font-size:16px}label{font-size:16px;padding:10px}}
+/* планшеты и узкие телефоны */
+@media(max-width:840px){.fob{max-width:calc(100% - 24px)}}
+@media(max-width:580px){
+ input,select{min-height:48px;font-size:16px}
+ .knopka{width:100%;min-height:48px}
+ footer{flex-direction:column;align-items:stretch}
+ legend{letter-spacing:0}
+}
 
 
 #results{width:100%;background:#193b30;border-radius:12px;padding:clamp(16px,4vw,32px);overflow-wrap:anywhere}
