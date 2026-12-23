@@ -289,7 +289,10 @@ function launchConfetti() {
   canvas.setAttribute("aria-hidden", "true");
   document.body.append(canvas);
   const ctx = canvas.getContext("2d");
-  const colors = ["#ffc4da", "#ffaccb", "#a6edc4", "#96dfce", "#ffd166", "#a49ae5", "#ff995b", "#fff6dd"];
+  const palette = [
+    [255, 196, 218], [255, 172, 203], [166, 237, 196], [150, 223, 206],
+    [255, 209, 102], [164, 154, 229], [255, 153, 91], [255, 246, 221]
+  ];
   const pieces = [];
   const settled = [];
   let width = window.innerWidth;
@@ -314,37 +317,117 @@ function launchConfetti() {
     return x + pad > block.left && x - pad < block.right && y + pad > block.top && y - pad < block.bottom;
   }
 
-  const count = Math.min(420, Math.max(120, Math.round(width / 6.5)));
+  function randomQuat() {
+    const u1 = Math.random();
+    const u2 = Math.random() * Math.PI * 2;
+    const u3 = Math.random() * Math.PI * 2;
+    const r1 = Math.sqrt(1 - u1);
+    const r2 = Math.sqrt(u1);
+    return [r1 * Math.sin(u2), r1 * Math.cos(u2), r2 * Math.sin(u3), r2 * Math.cos(u3)];
+  }
+
+  // Вращение в полёте: обновляем кватернион ориентации по угловой скорости.
+  function spin(p, dt) {
+    const qx = p.qx, qy = p.qy, qz = p.qz, qw = p.qw;
+    const wx = p.wx, wy = p.wy, wz = p.wz;
+    const nx = qx + 0.5 * (wx * qw + wy * qz - wz * qy) * dt;
+    const ny = qy + 0.5 * (wy * qw + wz * qx - wx * qz) * dt;
+    const nz = qz + 0.5 * (wz * qw + wx * qy - wy * qx) * dt;
+    const nw = qw - 0.5 * (wx * qx + wy * qy + wz * qz) * dt;
+    const len = Math.hypot(nx, ny, nz, nw) || 1;
+    p.qx = nx / len;
+    p.qy = ny / len;
+    p.qz = nz / len;
+    p.qw = nw / len;
+  }
+
+  function slerpInto(p, a, b, t) {
+    let ax = a[0], ay = a[1], az = a[2], aw = a[3];
+    let bx = b[0], by = b[1], bz = b[2], bw = b[3];
+    let cos = ax * bx + ay * by + az * bz + aw * bw;
+    if (cos < 0) {
+      cos = -cos;
+      bx = -bx; by = -by; bz = -bz; bw = -bw;
+    }
+    let s0, s1;
+    if (cos > 0.9995) {
+      s0 = 1 - t;
+      s1 = t;
+    } else {
+      const th = Math.acos(cos);
+      const sn = Math.sin(th);
+      s0 = Math.sin((1 - t) * th) / sn;
+      s1 = Math.sin(t * th) / sn;
+    }
+    const qx = ax * s0 + bx * s1;
+    const qy = ay * s0 + by * s1;
+    const qz = az * s0 + bz * s1;
+    const qw = aw * s0 + bw * s1;
+    const len = Math.hypot(qx, qy, qz, qw) || 1;
+    p.qx = qx / len;
+    p.qy = qy / len;
+    p.qz = qz / len;
+    p.qw = qw / len;
+  }
+
+  const count = Math.min(440, Math.max(120, Math.round(width / 6)));
   const fallScale = Math.max(1, height / 820);
+  // Часть конфетти летит за зелёной карточкой (в глубине): она скрыта ею,
+  // выныривает под нижним краем и оседает на полу под карточкой.
+  const gapBelow = height - block.bottom;
+  const behindShare = gapBelow > 60 ? Math.min(0.65, ((block.right - block.left) / width) * 1.25) : 0;
   for (let i = 0; i < count; i++) {
     const size = 6 + Math.random() * 9;
     const h = size * (0.5 + Math.random() * 0.9);
     const shape = Math.random() < 0.22 ? "circle" : "rect";
     const halfW = size / 2;
-    const rad = Math.hypot(size, shape === "circle" ? size : h) / 2;
+    const hh0 = (shape === "circle" ? size : h) * 0.45;
+    const rad = Math.hypot(halfW, hh0) * 1.07;
+    const q = randomQuat();
+    const verts = [];
+    if (shape === "circle") {
+      const seg = 10;
+      for (let k = 0; k < seg; k++) {
+        const a = k / seg * Math.PI * 2;
+        verts.push(Math.cos(a) * halfW, Math.sin(a) * hh0);
+      }
+    } else {
+      verts.push(-halfW, -hh0, halfW, -hh0, halfW, hh0, -halfW, hh0);
+    }
     pieces.push({
       x: halfW + 4 + Math.random() * Math.max(1, width - size - 8),
       y: -24 - Math.random() * 120,
       w: size,
       h,
       halfW,
-      hh: (shape === "circle" ? size : h) * 0.45,
+      hh: hh0,
+      hh0,
       rad,
+      verts,
+      qx: q[0],
+      qy: q[1],
+      qz: q[2],
+      qw: q[3],
+      wx: (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 6.5),
+      wy: (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 6.5),
+      wz: (Math.random() - 0.5) * 7,
       vx: (Math.random() - 0.5) * 90,
       vy: (90 + Math.random() * 170) * Math.sqrt(fallScale),
       gravity: (440 + Math.random() * 170) * fallScale,
       sway: 12 + Math.random() * 26,
       wobble: Math.random() * Math.PI * 2,
       wobbleSpeed: 2.2 + Math.random() * 3.2,
-      rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 7,
       delay: Math.random() * 650,
       sliding: false,
       slideDir: 0,
       bounces: 0,
       landed: false,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      shape
+      settleT: 0,
+      settleFrom: null,
+      settleTo: null,
+      rgb: palette[Math.floor(Math.random() * palette.length)],
+      shape,
+      behind: Math.random() < behindShare
     });
   }
 
@@ -353,16 +436,116 @@ function launchConfetti() {
     const test = (top, owner) => {
       if (top < prevBottom - 1.5 || top > nextBottom) return;
       const y = top - p.hh;
-      if (inBlock(p.x, y, p.rad)) return;
+      if (!p.behind && inBlock(p.x, y, p.rad)) return;
       if (!hit || top < hit.top) hit = { top, owner };
     };
     test(height - 4, null);
     for (const b of settled) {
       const overlap = p.halfW + b.halfW - Math.abs(p.x - b.x);
-      if (overlap < Math.min(p.w, b.w) * 0.32) continue;
+      if (overlap < Math.min(p.halfW, b.halfW) * 0.55) continue;
       test(b.y - b.hh, b);
     }
     return hit;
+  }
+
+  function landPiece(p, top) {
+    const m00 = 1 - 2 * (p.qy * p.qy + p.qz * p.qz);
+    const m10 = 2 * (p.qx * p.qy + p.qz * p.qw);
+    const m22 = 1 - 2 * (p.qx * p.qx + p.qy * p.qy);
+    const yaw = Math.hypot(m00, m10) > 0.2 ? Math.atan2(m10, m00) : (Math.random() - 0.5) * 2.4;
+    const c = Math.abs(Math.cos(yaw));
+    const s = Math.abs(Math.sin(yaw));
+    const extX = c * p.halfW + s * p.hh0;
+    const extY = s * p.halfW + c * p.hh0;
+    p.halfW = extX;
+    p.hh = extY;
+    p.y = top - extY;
+    p.landed = true;
+    p.sliding = false;
+    p.settleFrom = [p.qx, p.qy, p.qz, p.qw];
+    p.settleTo = m22 < 0
+      ? [Math.cos(yaw / 2), Math.sin(yaw / 2), 0, 0]
+      : [0, 0, Math.sin(yaw / 2), Math.cos(yaw / 2)];
+    p.settleT = 0;
+    settled.push(p);
+    landedCount++;
+  }
+
+  const PERSP = 150;
+  function fillPath(pts, oy, style) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1] + oy);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1] + oy);
+    ctx.closePath();
+    ctx.fillStyle = style;
+    ctx.fill();
+  }
+
+  function strokePath(pts, style) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+    ctx.closePath();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = style;
+    ctx.stroke();
+  }
+
+  function renderPiece(p) {
+    const qx = p.qx, qy = p.qy, qz = p.qz, qw = p.qw;
+    const m00 = 1 - 2 * (qy * qy + qz * qz);
+    const m01 = 2 * (qx * qy - qz * qw);
+    const m02 = 2 * (qx * qz + qy * qw);
+    const m10 = 2 * (qx * qy + qz * qw);
+    const m11 = 1 - 2 * (qx * qx + qz * qz);
+    const m12 = 2 * (qy * qz - qx * qw);
+    const m20 = 2 * (qx * qz - qy * qw);
+    const m21 = 2 * (qy * qz + qx * qw);
+    const m22 = 1 - 2 * (qx * qx + qy * qy);
+
+    const v = p.verts;
+    const pts = [];
+    for (let i = 0; i < v.length; i += 2) {
+      const lx = v[i];
+      const ly = v[i + 1];
+      const X = m00 * lx + m01 * ly;
+      const Y = m10 * lx + m11 * ly;
+      const Z = m20 * lx + m21 * ly;
+      const f = PERSP / (PERSP - Z);
+      pts.push(p.x + X * f, p.y + Y * f);
+    }
+
+    if (p.landed) fillPath(pts, 1.7, "rgba(48, 10, 30, 0.28)");
+
+    const dot = -0.36 * m02 - 0.46 * m12 + 0.81 * m22;
+    const k = m22 >= 0
+      ? 0.72 + 0.34 * Math.max(0, dot)
+      : 0.5 + 0.26 * Math.max(0, -dot);
+    const r = Math.min(255, Math.round(p.rgb[0] * k));
+    const g = Math.min(255, Math.round(p.rgb[1] * k));
+    const b = Math.min(255, Math.round(p.rgb[2] * k));
+    fillPath(pts, 0, "rgb(" + r + "," + g + "," + b + ")");
+    if (!p.landed) {
+      strokePath(pts, "rgba(60, 20, 45, 0.22)");
+    }
+  }
+
+  function drawPiece(p) {
+    const margin = p.w + 4;
+    if (p.behind && p.x + margin > block.left && p.x - margin < block.right &&
+        p.y + margin > block.top && p.y - margin < block.bottom) {
+      // Кусочек за карточкой: всё, что попадает на её прямоугольник, не рисуем.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.rect(block.left, block.top, block.right - block.left, block.bottom - block.top);
+      ctx.clip("evenodd");
+      renderPiece(p);
+      ctx.restore();
+    } else {
+      renderPiece(p);
+    }
   }
 
   function cleanup() {
@@ -406,96 +589,101 @@ function launchConfetti() {
     for (const p of pieces) {
       if (elapsed < p.delay) continue;
 
-      if (!p.landed) {
-        if (p.sliding) {
-          // Скользит по верхней кромке блока к ближайшему краю и падает с него.
-          p.vx += p.slideDir * 1450 * dt;
-          if (Math.abs(p.vx) > 680) p.vx = p.slideDir * 680;
-          p.x += p.vx * dt;
-          p.wobble += p.wobbleSpeed * 0.6 * dt;
-          p.rot += p.slideDir * (3.5 + p.wobbleSpeed * 0.4) * dt;
+      if (p.landed) {
+        if (p.settleT < 1) {
+          p.settleT = Math.min(1, p.settleT + dt / 0.16);
+          const e = 1 - Math.pow(1 - p.settleT, 3);
+          slerpInto(p, p.settleFrom, p.settleTo, e);
+        }
+        continue;
+      }
+
+      if (p.sliding) {
+        // Скользит по верхней кромке блока к ближайшему краю и падает с него.
+        p.vx += p.slideDir * 1450 * dt;
+        if (Math.abs(p.vx) > 680) p.vx = p.slideDir * 680;
+        p.x += p.vx * dt;
+        p.wobble += p.wobbleSpeed * 0.6 * dt;
+        spin(p, dt);
+        p.y = block.top - p.rad - 1;
+        if (p.slideDir < 0 ? p.x <= block.left - p.rad - 1 : p.x >= block.right + p.rad + 1) {
+          p.x = p.slideDir < 0 ? block.left - p.rad - 1 : block.right + p.rad + 1;
+          p.sliding = false;
+          p.vy = 40 + Math.random() * 60;
+          p.vx = p.slideDir * (55 + Math.random() * 100);
+          p.wx *= 0.6;
+          p.wy *= 0.6;
+        }
+      } else {
+        const prevY = p.y;
+        p.vy += p.gravity * dt;
+        p.vx *= Math.pow(0.992, dt * 60);
+        p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
+        p.y += p.vy * dt;
+        p.wobble += p.wobbleSpeed * dt;
+        spin(p, dt);
+
+        if (p.x < p.rad + 4) {
+          p.x = p.rad + 4;
+          p.vx = Math.abs(p.vx) * 0.45;
+        } else if (p.x > width - p.rad - 4) {
+          p.x = width - p.rad - 4;
+          p.vx = -Math.abs(p.vx) * 0.45;
+        }
+
+        const spanX = !p.behind && p.x + p.rad > block.left && p.x - p.rad < block.right;
+        if (spanX && p.vy > 0 && prevY + p.rad <= block.top + 1.5 && p.y + p.rad >= block.top) {
+          // Попало на верх блока — не приземляется, а соскальзывает в сторону.
           p.y = block.top - p.rad - 1;
-          if (p.slideDir < 0 ? p.x <= block.left - p.rad - 1 : p.x >= block.right + p.rad + 1) {
-            p.x = p.slideDir < 0 ? block.left - p.rad - 1 : block.right + p.rad + 1;
-            p.sliding = false;
-            p.vy = 40 + Math.random() * 60;
-            p.vx = p.slideDir * (55 + Math.random() * 100);
-            p.rotSpeed = (Math.random() - 0.5) * 8;
+          p.vy = 0;
+          p.sliding = true;
+          p.slideDir = p.x < midX ? -1 : 1;
+          p.vx = p.slideDir * (70 + Math.random() * 80);
+        } else if (spanX && p.y + p.rad > block.top && p.y - p.rad < block.bottom) {
+          // Боковая стенка блока: мягко отталкивает в сторону.
+          if (p.x < midX) {
+            p.x = block.left - p.rad - 1;
+            if (p.vx > 0) p.vx = -Math.abs(p.vx) * 0.35;
+            p.vx -= 30 * dt;
+          } else {
+            p.x = block.right + p.rad + 1;
+            if (p.vx < 0) p.vx = Math.abs(p.vx) * 0.35;
+            p.vx += 30 * dt;
           }
-        } else {
-          const prevY = p.y;
-          p.vy += p.gravity * dt;
-          p.vx *= Math.pow(0.992, dt * 60);
-          p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
-          p.y += p.vy * dt;
-          p.wobble += p.wobbleSpeed * dt;
-          p.rot += p.rotSpeed * dt;
-
-          if (p.x < p.rad + 4) {
-            p.x = p.rad + 4;
-            p.vx = Math.abs(p.vx) * 0.45;
-          } else if (p.x > width - p.rad - 4) {
-            p.x = width - p.rad - 4;
-            p.vx = -Math.abs(p.vx) * 0.45;
-          }
-
-          const spanX = p.x + p.rad > block.left && p.x - p.rad < block.right;
-          if (spanX && p.vy > 0 && prevY + p.rad <= block.top + 1.5 && p.y + p.rad >= block.top) {
-            // Попало на верх блока — не приземляется, а соскальзывает в сторону.
-            p.y = block.top - p.rad - 1;
-            p.vy = 0;
-            p.sliding = true;
-            p.slideDir = p.x < midX ? -1 : 1;
-            p.vx = p.slideDir * (70 + Math.random() * 80);
-            p.rotSpeed = (Math.random() - 0.5) * 6;
-          } else if (spanX && p.y + p.rad > block.top && p.y - p.rad < block.bottom) {
-            // Боковая стенка блока: мягко отталкивает в сторону.
-            if (p.x < midX) {
-              p.x = block.left - p.rad - 1;
-              if (p.vx > 0) p.vx = -Math.abs(p.vx) * 0.35;
-              p.vx -= 30 * dt;
+        } else if (p.vy > 0) {
+          const prevBottom = prevY + p.hh;
+          const nextBottom = p.y + p.hh;
+          const hit = findLanding(p, prevBottom, nextBottom);
+          if (hit) {
+            const owner = hit.owner;
+            const stable = !owner || Math.abs(p.x - owner.x) >= (p.halfW + owner.halfW) * 0.36;
+            if (p.bounces === 0 && p.vy > 380 && Math.random() < 0.22) {
+              p.y = hit.top - p.hh;
+              p.vy = -p.vy * 0.22;
+              p.vx += (Math.random() - 0.5) * 60;
+              p.bounces++;
+            } else if (!stable) {
+              // Лежит не по центру нижнего кусочка — соскальзывает вбок к краю кучки.
+              const dir = p.x === owner.x ? (Math.random() < 0.5 ? -1 : 1) : (p.x < owner.x ? -1 : 1);
+              p.y = hit.top - p.hh;
+              p.vy = 0;
+              p.x += dir * (1.3 + Math.random() * 0.9);
+              p.vx = dir * (60 + Math.random() * 50);
+              p.wx = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 5);
+              p.wy = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 5);
             } else {
-              p.x = block.right + p.rad + 1;
-              if (p.vx < 0) p.vx = Math.abs(p.vx) * 0.35;
-              p.vx += 30 * dt;
-            }
-          } else if (p.vy > 0) {
-            const prevBottom = prevY + p.hh;
-            const nextBottom = p.y + p.hh;
-            const hit = findLanding(p, prevBottom, nextBottom);
-            if (hit) {
-              if (p.bounces === 0 && p.vy > 380 && Math.random() < 0.25) {
-                p.y = hit.top - p.hh;
-                p.vy = -p.vy * 0.22;
-                p.vx += (Math.random() - 0.5) * 60;
-                p.bounces++;
-              } else {
-                p.y = hit.top - p.hh;
-                p.landed = true;
-                p.rot = Math.round(p.rot / Math.PI) * Math.PI;
-                settled.push(p);
-                landedCount++;
-              }
+              landPiece(p, hit.top);
             }
           }
         }
       }
-
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      if (!p.landed) ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(p.wobble)));
-      else ctx.scale(1, 0.9);
-      ctx.fillStyle = p.color;
-      if (p.shape === "circle") {
-        ctx.beginPath();
-        ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      }
-      ctx.restore();
     }
+
+    // Сначала летящие, потом лежащие (в порядке приземления — верхние поверх нижних).
+    for (const p of pieces) {
+      if (elapsed >= p.delay && !p.landed) drawPiece(p);
+    }
+    for (const p of settled) drawPiece(p);
 
     raf = requestAnimationFrame(frame);
   }
