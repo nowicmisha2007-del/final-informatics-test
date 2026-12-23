@@ -268,21 +268,10 @@ function show(n, dir) {
 
 function launchConfetti() {
   if (stopConfetti) stopConfetti();
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const main = document.querySelector("main.fob");
-  if (!main) return;
-  const mr = main.getBoundingClientRect();
-  if (mr.width < 40 || mr.height < 40) return;
-
-  // Зелёный блок — препятствие: конфетти обтекает его сверху и с боков,
-  // но никогда не попадает внутрь.
-  const block = {
-    left: mr.left - 2,
-    right: mr.right + 2,
-    top: mr.top - 2,
-    bottom: mr.bottom + 2
-  };
+  if (motion.matches || !main) return;
+  let block = main.getBoundingClientRect();
 
   const canvas = document.createElement("canvas");
   canvas.className = "confetti-canvas";
@@ -294,16 +283,14 @@ function launchConfetti() {
     [255, 209, 102], [164, 154, 229], [255, 153, 91], [255, 246, 221]
   ];
   const pieces = [];
-  const settled = [];
-  let width = window.innerWidth;
-  let height = window.innerHeight;
-  let raf = 0;
-  let stopped = false;
+  let width, height, dpr, raf;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    if (width === innerWidth && height === innerHeight && dpr === ratio) return;
+    width = innerWidth;
+    height = innerHeight;
+    dpr = ratio;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     canvas.style.width = width + "px";
@@ -311,11 +298,6 @@ function launchConfetti() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resize();
-  window.addEventListener("resize", resize);
-
-  function inBlock(x, y, pad) {
-    return x + pad > block.left && x - pad < block.right && y + pad > block.top && y - pad < block.bottom;
-  }
 
   function randomQuat() {
     const u1 = Math.random();
@@ -372,10 +354,6 @@ function launchConfetti() {
 
   const count = Math.min(440, Math.max(120, Math.round(width / 6)));
   const fallScale = Math.max(1, height / 820);
-  // Часть конфетти летит за зелёной карточкой (в глубине): она скрыта ею,
-  // выныривает под нижним краем и оседает на полу под карточкой.
-  const gapBelow = height - block.bottom;
-  const behindShare = gapBelow > 60 ? Math.min(0.65, ((block.right - block.left) / width) * 1.25) : 0;
   for (let i = 0; i < count; i++) {
     const size = 6 + Math.random() * 9;
     const h = size * (0.5 + Math.random() * 0.9);
@@ -397,11 +375,7 @@ function launchConfetti() {
     pieces.push({
       x: halfW + 4 + Math.random() * Math.max(1, width - size - 8),
       y: -24 - Math.random() * 120,
-      w: size,
-      h,
-      halfW,
       hh: hh0,
-      hh0,
       rad,
       verts,
       qx: q[0],
@@ -413,62 +387,50 @@ function launchConfetti() {
       wz: (Math.random() - 0.5) * 7,
       vx: (Math.random() - 0.5) * 90,
       vy: (90 + Math.random() * 170) * Math.sqrt(fallScale),
-      gravity: (440 + Math.random() * 170) * fallScale,
+      terminal: (245 + Math.random() * 175) * fallScale,
       sway: 12 + Math.random() * 26,
       wobble: Math.random() * Math.PI * 2,
       wobbleSpeed: 2.2 + Math.random() * 3.2,
-      delay: Math.random() * 650,
-      sliding: false,
-      slideDir: 0,
-      bounces: 0,
+      delay: Math.random() * 1650,
+      opacity: 1,
+      fadeAt: Infinity,
+      fadeDuration: 450 + Math.random() * 500,
       landed: false,
       settleT: 0,
       settleFrom: null,
       settleTo: null,
       rgb: palette[Math.floor(Math.random() * palette.length)],
-      shape,
-      behind: Math.random() < behindShare
     });
   }
 
-  function findLanding(p, prevBottom, nextBottom) {
-    let hit = null;
-    const test = (top, owner) => {
-      if (top < prevBottom - 1.5 || top > nextBottom) return;
-      const y = top - p.hh;
-      if (!p.behind && inBlock(p.x, y, p.rad)) return;
-      if (!hit || top < hit.top) hit = { top, owner };
-    };
-    test(height - 4, null);
-    for (const b of settled) {
-      const overlap = p.halfW + b.halfW - Math.abs(p.x - b.x);
-      if (overlap < Math.min(p.halfW, b.halfW) * 0.55) continue;
-      test(b.y - b.hh, b);
+  function landPiece(p, now) {
+    // Плотность меняется непрерывно с расстоянием. Соседи не служат опорами.
+    let density = 0;
+    let drift = 0;
+    const offset = p.x - (block.left + block.right) / 2;
+    for (const other of pieces) {
+      if (!other.landed) continue;
+      const dx = offset - other.offset;
+      const weight = Math.max(0, 1 - Math.abs(dx) / 22) * other.opacity;
+      density += weight;
+      drift += weight * Math.sign(dx);
     }
-    return hit;
-  }
-
-  function landPiece(p, top) {
+    const fullness = 1 - Math.exp(-density / 3);
+    p.offset = offset;
+    p.slide = p.vx * 0.1 + (Math.random() - 0.5) * 10 + Math.tanh(drift) * 6;
+    p.lift = fullness * (2 + Math.random() * 9);
+    p.fadeAt = Math.min(p.fadeAt, now + (900 + Math.random() * 1800) * (1 - 0.55 * fullness));
     const m00 = 1 - 2 * (p.qy * p.qy + p.qz * p.qz);
     const m10 = 2 * (p.qx * p.qy + p.qz * p.qw);
     const m22 = 1 - 2 * (p.qx * p.qx + p.qy * p.qy);
     const yaw = Math.hypot(m00, m10) > 0.2 ? Math.atan2(m10, m00) : (Math.random() - 0.5) * 2.4;
-    const c = Math.abs(Math.cos(yaw));
-    const s = Math.abs(Math.sin(yaw));
-    const extX = c * p.halfW + s * p.hh0;
-    const extY = s * p.halfW + c * p.hh0;
-    p.halfW = extX;
-    p.hh = extY;
-    p.y = top - extY;
     p.landed = true;
-    p.sliding = false;
+    p.y = block.top - p.hh;
     p.settleFrom = [p.qx, p.qy, p.qz, p.qw];
     p.settleTo = m22 < 0
       ? [Math.cos(yaw / 2), Math.sin(yaw / 2), 0, 0]
       : [0, 0, Math.sin(yaw / 2), Math.cos(yaw / 2)];
     p.settleT = 0;
-    settled.push(p);
-    landedCount++;
   }
 
   const PERSP = 150;
@@ -531,164 +493,87 @@ function launchConfetti() {
     }
   }
 
-  function drawPiece(p) {
-    const margin = p.w + 4;
-    if (p.behind && p.x + margin > block.left && p.x - margin < block.right &&
-        p.y + margin > block.top && p.y - margin < block.bottom) {
-      // Кусочек за карточкой: всё, что попадает на её прямоугольник, не рисуем.
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, width, height);
-      ctx.rect(block.left, block.top, block.right - block.left, block.bottom - block.top);
-      ctx.clip("evenodd");
-      renderPiece(p);
-      ctx.restore();
-    } else {
-      renderPiece(p);
-    }
-  }
-
   function cleanup() {
-    stopped = true;
     cancelAnimationFrame(raf);
-    window.removeEventListener("resize", resize);
+    motion.removeEventListener("change", cleanup);
     canvas.remove();
     if (stopConfetti === cleanup) stopConfetti = null;
   }
   stopConfetti = cleanup;
+  motion.addEventListener("change", cleanup);
+
+  function fall(p, dt, previous, now) {
+    const oldX = p.x;
+    const before = p.y + p.hh - previous.top;
+    p.wobble += p.wobbleSpeed * dt;
+    p.vy += (p.terminal - p.vy) * (1 - Math.exp(-2.2 * dt));
+    p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
+    p.y += p.vy * dt;
+    spin(p, dt);
+
+    // Пересечение движущейся кромки за кадр в координатах окна.
+    const after = p.y + p.hh - block.top;
+    if (before > 0 || after < 0 || after <= before || block.top <= 0 || block.top >= height) return;
+    const t = -before / (after - before);
+    const x = oldX + (p.x - oldX) * t;
+    const left = previous.left + (block.left - previous.left) * t;
+    const right = previous.right + (block.right - previous.right) * t;
+    if (x >= left && x <= right && p.x >= block.left && p.x <= block.right) landPiece(p, now);
+  }
+
+  function settle(p, dt) {
+    const prev = p.settleT;
+    p.settleT = Math.min(1, prev + dt / 0.38);
+    const eased = 1 - (1 - p.settleT) ** 3;
+    p.offset += p.slide * ((1 - prev) ** 3 - (1 - p.settleT) ** 3);
+    const x = (block.left + block.right) / 2 + p.offset;
+    if (x < block.left || x > block.right || block.top <= 0 || block.top >= height) {
+      p.landed = false;
+      p.vy = 35;
+      p.vx = p.slide * 4;
+      return;
+    }
+    p.x = x;
+    p.y = block.top - p.hh - p.lift * eased - 2 * Math.sin(Math.PI * p.settleT);
+    if (prev < 1) slerpInto(p, p.settleFrom, p.settleTo, eased);
+  }
 
   const started = performance.now();
   let last = started;
-  let landedCount = 0;
-  let allLandedAt = 0;
-  let fadeFrom = 0;
-
   function frame(now) {
-    if (stopped) return;
-    const elapsed = now - started;
-    const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+    const dt = Math.min(0.06, Math.max(0, now - last) / 1000);
     last = now;
+    const previous = block;
+    block = main.getBoundingClientRect();
+    resize();
     ctx.clearRect(0, 0, width, height);
-
-    if (!allLandedAt && landedCount === pieces.length) allLandedAt = now;
-    if (!fadeFrom) {
-      if (allLandedAt && now - allLandedAt >= 1000) fadeFrom = now;
-      else if (elapsed > 9000) fadeFrom = now;
-    }
-    let fade = 1;
-    if (fadeFrom) {
-      fade = Math.max(0, 1 - (now - fadeFrom) / 600);
-      if (fade <= 0) {
-        cleanup();
-        return;
-      }
-    }
-    ctx.globalAlpha = fade;
-    const midX = (block.left + block.right) / 2;
-
-    for (const p of pieces) {
-      if (elapsed < p.delay) continue;
-
-      if (p.landed) {
-        if (p.settleT < 1) {
-          p.settleT = Math.min(1, p.settleT + dt / 0.16);
-          const e = 1 - Math.pow(1 - p.settleT, 3);
-          slerpInto(p, p.settleFrom, p.settleTo, e);
-        }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, height);
+    // Запас на сглаживание при дробном масштабе окна.
+    ctx.rect(block.left - 1, block.top - 1, block.width + 2, block.height + 2);
+    ctx.clip("evenodd");
+    for (let i = pieces.length - 1; i >= 0; i--) {
+      const p = pieces[i];
+      if (now - started < p.delay) continue;
+      if (p.landed) settle(p, dt);
+      if (!p.landed) fall(p, dt, previous, now);
+      const fade = Math.max(0, Math.min(1, (now - p.fadeAt) / p.fadeDuration));
+      p.opacity = 1 - fade * fade * (3 - 2 * fade);
+      if (fade === 1 || p.y - p.rad > height) {
+        pieces.splice(i, 1);
         continue;
       }
-
-      if (p.sliding) {
-        // Скользит по верхней кромке блока к ближайшему краю и падает с него.
-        p.vx += p.slideDir * 1450 * dt;
-        if (Math.abs(p.vx) > 680) p.vx = p.slideDir * 680;
-        p.x += p.vx * dt;
-        p.wobble += p.wobbleSpeed * 0.6 * dt;
-        spin(p, dt);
-        p.y = block.top - p.rad - 1;
-        if (p.slideDir < 0 ? p.x <= block.left - p.rad - 1 : p.x >= block.right + p.rad + 1) {
-          p.x = p.slideDir < 0 ? block.left - p.rad - 1 : block.right + p.rad + 1;
-          p.sliding = false;
-          p.vy = 40 + Math.random() * 60;
-          p.vx = p.slideDir * (55 + Math.random() * 100);
-          p.wx *= 0.6;
-          p.wy *= 0.6;
-        }
-      } else {
-        const prevY = p.y;
-        p.vy += p.gravity * dt;
-        p.vx *= Math.pow(0.992, dt * 60);
-        p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
-        p.y += p.vy * dt;
-        p.wobble += p.wobbleSpeed * dt;
-        spin(p, dt);
-
-        if (p.x < p.rad + 4) {
-          p.x = p.rad + 4;
-          p.vx = Math.abs(p.vx) * 0.45;
-        } else if (p.x > width - p.rad - 4) {
-          p.x = width - p.rad - 4;
-          p.vx = -Math.abs(p.vx) * 0.45;
-        }
-
-        const spanX = !p.behind && p.x + p.rad > block.left && p.x - p.rad < block.right;
-        if (spanX && p.vy > 0 && prevY + p.rad <= block.top + 1.5 && p.y + p.rad >= block.top) {
-          // Попало на верх блока — не приземляется, а соскальзывает в сторону.
-          p.y = block.top - p.rad - 1;
-          p.vy = 0;
-          p.sliding = true;
-          p.slideDir = p.x < midX ? -1 : 1;
-          p.vx = p.slideDir * (70 + Math.random() * 80);
-        } else if (spanX && p.y + p.rad > block.top && p.y - p.rad < block.bottom) {
-          // Боковая стенка блока: мягко отталкивает в сторону.
-          if (p.x < midX) {
-            p.x = block.left - p.rad - 1;
-            if (p.vx > 0) p.vx = -Math.abs(p.vx) * 0.35;
-            p.vx -= 30 * dt;
-          } else {
-            p.x = block.right + p.rad + 1;
-            if (p.vx < 0) p.vx = Math.abs(p.vx) * 0.35;
-            p.vx += 30 * dt;
-          }
-        } else if (p.vy > 0) {
-          const prevBottom = prevY + p.hh;
-          const nextBottom = p.y + p.hh;
-          const hit = findLanding(p, prevBottom, nextBottom);
-          if (hit) {
-            const owner = hit.owner;
-            const stable = !owner || Math.abs(p.x - owner.x) >= (p.halfW + owner.halfW) * 0.36;
-            if (p.bounces === 0 && p.vy > 380 && Math.random() < 0.22) {
-              p.y = hit.top - p.hh;
-              p.vy = -p.vy * 0.22;
-              p.vx += (Math.random() - 0.5) * 60;
-              p.bounces++;
-            } else if (!stable) {
-              // Лежит не по центру нижнего кусочка — соскальзывает вбок к краю кучки.
-              const dir = p.x === owner.x ? (Math.random() < 0.5 ? -1 : 1) : (p.x < owner.x ? -1 : 1);
-              p.y = hit.top - p.hh;
-              p.vy = 0;
-              p.x += dir * (1.3 + Math.random() * 0.9);
-              p.vx = dir * (60 + Math.random() * 50);
-              p.wx = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 5);
-              p.wy = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 5);
-            } else {
-              landPiece(p, hit.top);
-            }
-          }
-        }
-      }
+      ctx.globalAlpha = p.opacity;
+      renderPiece(p);
     }
-
-    // Сначала летящие, потом лежащие (в порядке приземления — верхние поверх нижних).
-    for (const p of pieces) {
-      if (elapsed >= p.delay && !p.landed) drawPiece(p);
-    }
-    for (const p of settled) drawPiece(p);
-
-    raf = requestAnimationFrame(frame);
+    ctx.restore();
+    if (pieces.length) raf = requestAnimationFrame(frame);
+    else cleanup();
   }
   raf = requestAnimationFrame(frame);
 }
+
 form.onsubmit = e => {
   e.preventDefault();
   if (page === 0) return show(1);
