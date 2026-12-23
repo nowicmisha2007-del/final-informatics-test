@@ -173,6 +173,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,audio:focus-visibl
 #results:not([hidden]) #again{animation:itemIn .4s .35s cubic-bezier(.22,1,.36,1) both}
 summary{transition:background-color .2s ease}
 
+.confetti-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0s !important;transition-duration:.001ms !important}
 }

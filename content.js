@@ -225,6 +225,7 @@ const form = document.querySelector("#quiz");
 const total = questions.length;
 let page = 0;
 let enterTimer = 0;
+let stopConfetti = null;
 
 questions.forEach((q, index) => {
   const n = index + 1;
@@ -265,6 +266,117 @@ function show(n, dir) {
   window.scrollTo(0, 0);
 }
 
+function launchConfetti() {
+  if (stopConfetti) stopConfetti();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "confetti-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.append(canvas);
+  const ctx = canvas.getContext("2d");
+  const colors = ["#ffc4da", "#ffaccb", "#a6edc4", "#96dfce", "#ffd166", "#a49ae5", "#ff995b", "#fff6dd"];
+  const pieces = [];
+  let width = 0;
+  let height = 0;
+  let raf = 0;
+  let stopped = false;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+
+  const count = Math.min(240, Math.max(120, Math.round(width / 6)));
+  for (let i = 0; i < count; i++) {
+    const size = 6 + Math.random() * 9;
+    pieces.push({
+      x: Math.random() * width,
+      y: -20 - Math.random() * 90,
+      w: size,
+      h: size * (0.5 + Math.random() * 0.9),
+      vx: (Math.random() - 0.5) * 130,
+      vy: 100 + Math.random() * 190,
+      gravity: 430 + Math.random() * 170,
+      sway: 18 + Math.random() * 34,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 2.2 + Math.random() * 3.2,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 7,
+      delay: Math.random() * 750,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      shape: Math.random() < 0.22 ? "circle" : "rect"
+    });
+  }
+
+  function cleanup() {
+    stopped = true;
+    cancelAnimationFrame(raf);
+    window.removeEventListener("resize", resize);
+    canvas.remove();
+    if (stopConfetti === cleanup) stopConfetti = null;
+  }
+  stopConfetti = cleanup;
+
+  const started = performance.now();
+  let last = started;
+
+  function frame(now) {
+    if (stopped) return;
+    const elapsed = now - started;
+    const dt = Math.min(0.034, (now - last) / 1000);
+    last = now;
+    ctx.clearRect(0, 0, width, height);
+    let alive = false;
+
+    for (const p of pieces) {
+      if (elapsed < p.delay) {
+        alive = true;
+        continue;
+      }
+      p.vy += p.gravity * dt;
+      p.vx *= Math.pow(0.992, dt * 60);
+      p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
+      p.y += p.vy * dt;
+      p.wobble += p.wobbleSpeed * dt;
+      p.rot += p.rotSpeed * dt;
+
+      if (p.y > height + 40 || p.x < -80 || p.x > width + 80) continue;
+      alive = true;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(p.wobble)));
+      ctx.fillStyle = p.color;
+      if (p.shape === "circle") {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+      ctx.restore();
+    }
+
+    if (!alive) {
+      cleanup();
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+}
+
 form.onsubmit = e => {
   e.preventDefault();
   if (page === 0) return show(1);
@@ -291,6 +403,7 @@ form.onsubmit = e => {
   stopAudio();
   form.hidden = true;
   get("results").hidden = false;
+  launchConfetti();
   get("student").textContent = person;
   const ring = get("ring");
   ring.style.setProperty("--score", "0%");
@@ -339,6 +452,7 @@ form.onsubmit = e => {
   window.scrollTo(0, 0);
   get("again").onclick = () => {
     stopAudio();
+    if (stopConfetti) stopConfetti();
     form.reset();
     for (const k of ["surname", "first", "middle", "group"]) form.elements.namedItem(k).value = data.get(k);
     get("results").hidden = true;
