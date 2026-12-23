@@ -313,6 +313,11 @@ function launchConfetti() {
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 7,
       delay: Math.random() * 750,
+      floor: height - 8 - Math.random() * Math.min(70, height * 0.12),
+      landed: false,
+      landedAt: 0,
+      restTime: 900 + Math.random() * 900,
+      alpha: 1,
       color: colors[Math.floor(Math.random() * colors.length)],
       shape: Math.random() < 0.22 ? "circle" : "rect"
     });
@@ -343,20 +348,44 @@ function launchConfetti() {
         alive = true;
         continue;
       }
-      p.vy += p.gravity * dt;
-      p.vx *= Math.pow(0.992, dt * 60);
-      p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
-      p.y += p.vy * dt;
-      p.wobble += p.wobbleSpeed * dt;
-      p.rot += p.rotSpeed * dt;
 
-      if (p.y > height + 40 || p.x < -80 || p.x > width + 80) continue;
+      if (!p.landed) {
+        p.vy += p.gravity * dt;
+        p.vx *= Math.pow(0.992, dt * 60);
+        p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
+        p.y += p.vy * dt;
+        p.wobble += p.wobbleSpeed * dt;
+        p.rot += p.rotSpeed * dt;
+
+        if (p.x < 10) {
+          p.x = 10;
+          p.vx = Math.abs(p.vx) * 0.45;
+        } else if (p.x > width - 10) {
+          p.x = width - 10;
+          p.vx = -Math.abs(p.vx) * 0.45;
+        }
+
+        if (p.y >= p.floor) {
+          p.y = p.floor;
+          p.landed = true;
+          p.landedAt = now;
+          p.rot = Math.round(p.rot / Math.PI) * Math.PI;
+        }
+      } else {
+        const resting = now - p.landedAt;
+        if (resting > p.restTime) {
+          p.alpha = Math.max(0, 1 - (resting - p.restTime) / 550);
+          if (p.alpha <= 0) continue;
+        }
+      }
+
       alive = true;
-
       ctx.save();
+      ctx.globalAlpha = p.alpha;
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(p.wobble)));
+      if (!p.landed) ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(p.wobble)));
+      else ctx.scale(1, 0.9);
       ctx.fillStyle = p.color;
       if (p.shape === "circle") {
         ctx.beginPath();
