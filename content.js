@@ -270,6 +270,11 @@ function launchConfetti() {
   if (stopConfetti) stopConfetti();
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+  const host = document.getElementById("results");
+  if (!host || host.hidden) return;
+
+  const viewW = window.innerWidth;
+  const viewH = window.innerHeight;
   const canvas = document.createElement("canvas");
   canvas.className = "confetti-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -277,8 +282,9 @@ function launchConfetti() {
   const ctx = canvas.getContext("2d");
   const colors = ["#ffc4da", "#ffaccb", "#a6edc4", "#96dfce", "#ffd166", "#a49ae5", "#ff995b", "#fff6dd"];
   const pieces = [];
-  let width = 0;
-  let height = 0;
+  const targets = [];
+  let width = viewW;
+  let height = viewH;
   let raf = 0;
   let stopped = false;
 
@@ -296,31 +302,148 @@ function launchConfetti() {
   resize();
   window.addEventListener("resize", resize);
 
-  const count = Math.min(240, Math.max(120, Math.round(width / 6)));
+  // Видимые элементы страницы, на которые будет оседать конфетти.
+  // На время измерения отключаем входные анимации, чтобы взять финальные координаты.
+  host.classList.add("measuring");
+  try {
+    const addRect = el => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 16 || r.height < 6 || r.bottom < 0 || r.top > viewH) return;
+      const w = r.width;
+      const n = Math.max(1, Math.min(4, Math.round(w / 190)));
+      const clusters = [];
+      for (let i = 0; i < n; i++) {
+        clusters.push({
+          x: r.left + w * (i + 0.5 + (Math.random() - 0.5) * 0.35) / n,
+          spread: Math.min(28, (w / n) * 0.3)
+        });
+      }
+      targets.push({
+        kind: "rect",
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        clusters,
+        settled: [],
+        weight: Math.max(1.5, Math.sqrt(w) / 9)
+      });
+    };
+
+    addRect(host.querySelector(":scope > header"));
+    for (const id of ["student", "headline", "points"]) addRect(document.getElementById(id));
+    addRect(host.querySelector("h2"));
+    host.querySelectorAll("#review details").forEach(addRect);
+    addRect(document.getElementById("again"));
+    addRect(document.querySelector(".site-footer"));
+
+    const ring = document.getElementById("ring");
+    if (ring) {
+      const r = ring.getBoundingClientRect();
+      if (r.width > 20 && r.bottom > 0 && r.top < viewH) {
+        const cx = r.left + r.width / 2;
+        targets.push({
+          kind: "circle",
+          cx,
+          cy: r.top + r.height / 2,
+          r: Math.min(r.width, r.height) / 2,
+          clusters: [{ x: cx, spread: Math.min(22, r.width * 0.14) }],
+          settled: [],
+          weight: 1.8
+        });
+      }
+    }
+  } finally {
+    host.classList.remove("measuring");
+  }
+
+  const floor = {
+    kind: "floor",
+    clusters: [],
+    settled: [],
+    weight: 4.5
+  };
+  const floorClusters = Math.max(2, Math.min(6, Math.round(width / 230)));
+  for (let i = 0; i < floorClusters; i++) {
+    floor.clusters.push({
+      x: width * (i + 0.5 + (Math.random() - 0.5) * 0.3) / floorClusters,
+      spread: 26
+    });
+  }
+  targets.push(floor);
+
+  const totalWeight = targets.reduce((sum, t) => sum + t.weight, 0);
+  function pickTarget() {
+    let r = Math.random() * totalWeight;
+    for (const t of targets) {
+      r -= t.weight;
+      if (r <= 0) return t;
+    }
+    return floor;
+  }
+
+  const count = Math.min(210, Math.max(110, Math.round(width / 7)));
   for (let i = 0; i < count; i++) {
+    const target = pickTarget();
+    const cluster = target.clusters[Math.floor(Math.random() * target.clusters.length)];
     const size = 6 + Math.random() * 9;
+    const h = size * (0.5 + Math.random() * 0.9);
+    const shape = Math.random() < 0.22 ? "circle" : "rect";
+    const halfW = size / 2;
+    let x = cluster.x + (Math.random() + Math.random() + Math.random() - 1.5) * cluster.spread;
+    if (target.kind === "rect") x = Math.min(target.right - halfW - 2, Math.max(target.left + halfW + 2, x));
+    else if (target.kind === "circle") x = Math.min(target.cx + target.r * 0.36, Math.max(target.cx - target.r * 0.36, x));
+    else x = Math.min(width - halfW - 2, Math.max(halfW + 2, x));
     pieces.push({
-      x: Math.random() * width,
-      y: -20 - Math.random() * 90,
+      x,
+      y: -24 - Math.random() * 110,
       w: size,
-      h: size * (0.5 + Math.random() * 0.9),
-      vx: (Math.random() - 0.5) * 130,
-      vy: 100 + Math.random() * 190,
-      gravity: 430 + Math.random() * 170,
-      sway: 18 + Math.random() * 34,
+      h,
+      halfW,
+      hh: (shape === "circle" ? size : h) * 0.45,
+      vx: (Math.random() - 0.5) * 120,
+      vy: 90 + Math.random() * 170,
+      gravity: 440 + Math.random() * 170,
+      sway: 14 + Math.random() * 28,
       wobble: Math.random() * Math.PI * 2,
       wobbleSpeed: 2.2 + Math.random() * 3.2,
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 7,
-      delay: Math.random() * 750,
-      floor: height - 8 - Math.random() * Math.min(70, height * 0.12),
+      delay: Math.random() * 800,
+      target,
+      bounces: 0,
       landed: false,
-      landedAt: 0,
-      restTime: 900 + Math.random() * 900,
-      alpha: 1,
       color: colors[Math.floor(Math.random() * colors.length)],
-      shape: Math.random() < 0.22 ? "circle" : "rect"
+      shape
     });
+  }
+
+  function findHit(p, prevBottom, nextBottom) {
+    let hit = null;
+    const test = (top, owner, pilePiece) => {
+      if (top < prevBottom - 1.5 || top > nextBottom) return;
+      if (!hit || top < hit.top) hit = { top, owner, pilePiece };
+    };
+
+    const t = p.target;
+    if (t.kind === "circle") {
+      const dx = p.x - t.cx;
+      if (Math.abs(dx) <= t.r * 0.62) test(t.cy - Math.sqrt(Math.max(0, t.r * t.r - dx * dx)), t, null);
+    } else if (t.kind === "rect") {
+      if (p.x >= t.left && p.x <= t.right) test(t.top, t, null);
+    }
+    test(height - 4, floor, null);
+
+    const scan = owner => {
+      for (const b of owner.settled) {
+        const overlap = p.halfW + b.halfW - Math.abs(p.x - b.x);
+        if (overlap < Math.min(p.w, b.w) * 0.3) continue;
+        test(b.y - b.hh, owner, b);
+      }
+    };
+    scan(floor);
+    if (t !== floor) scan(t);
+    return hit;
   }
 
   function cleanup() {
@@ -334,54 +457,92 @@ function launchConfetti() {
 
   const started = performance.now();
   let last = started;
+  let landedCount = 0;
+  let allLandedAt = 0;
+  let fadeFrom = 0;
 
   function frame(now) {
     if (stopped) return;
     const elapsed = now - started;
-    const dt = Math.min(0.034, (now - last) / 1000);
+    const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
     last = now;
     ctx.clearRect(0, 0, width, height);
-    let alive = false;
+
+    if (!allLandedAt && landedCount === pieces.length) allLandedAt = now;
+    if (!fadeFrom) {
+      if (allLandedAt && now - allLandedAt >= 1000) fadeFrom = now;
+      else if (elapsed > 7500) fadeFrom = now;
+    }
+    let fade = 1;
+    if (fadeFrom) {
+      fade = Math.max(0, 1 - (now - fadeFrom) / 650);
+      if (fade <= 0) {
+        cleanup();
+        return;
+      }
+    }
+    ctx.globalAlpha = fade;
 
     for (const p of pieces) {
-      if (elapsed < p.delay) {
-        alive = true;
-        continue;
-      }
+      if (elapsed < p.delay) continue;
 
       if (!p.landed) {
         p.vy += p.gravity * dt;
         p.vx *= Math.pow(0.992, dt * 60);
         p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
-        p.y += p.vy * dt;
         p.wobble += p.wobbleSpeed * dt;
         p.rot += p.rotSpeed * dt;
 
-        if (p.x < 10) {
-          p.x = 10;
+        if (p.x < 8) {
+          p.x = 8;
           p.vx = Math.abs(p.vx) * 0.45;
-        } else if (p.x > width - 10) {
-          p.x = width - 10;
+        } else if (p.x > width - 8) {
+          p.x = width - 8;
           p.vx = -Math.abs(p.vx) * 0.45;
         }
 
-        if (p.y >= p.floor) {
-          p.y = p.floor;
-          p.landed = true;
-          p.landedAt = now;
-          p.rot = Math.round(p.rot / Math.PI) * Math.PI;
-        }
-      } else {
-        const resting = now - p.landedAt;
-        if (resting > p.restTime) {
-          p.alpha = Math.max(0, 1 - (resting - p.restTime) / 550);
-          if (p.alpha <= 0) continue;
+        const prevBottom = p.y + p.hh;
+        p.y += p.vy * dt;
+        const nextBottom = p.y + p.hh;
+
+        if (p.vy > 0) {
+          const hit = findHit(p, prevBottom, nextBottom);
+          if (hit) {
+            let slide = false;
+            if (!hit.pilePiece && hit.owner.kind === "rect") {
+              const t = hit.owner;
+              const edge = Math.min(p.halfW * 0.9, (t.right - t.left) * 0.2);
+              const nearLeft = p.x - t.left < edge;
+              const nearRight = t.right - p.x < edge;
+              if (nearLeft || nearRight) {
+                // задел самый край — соскальзывает и падает дальше
+                slide = true;
+                p.x = nearLeft ? t.left - 1 : t.right + 1;
+                p.vx = (nearLeft ? -1 : 1) * (45 + Math.random() * 45);
+                p.y = hit.top - p.hh;
+                p.target = floor;
+              }
+            }
+            if (!slide) {
+              if (!hit.pilePiece && hit.owner.kind === "rect" && p.bounces === 0 && p.vy > 330 && Math.random() < 0.3) {
+                // лёгкий отскок от поверхности
+                p.y = hit.top - p.hh;
+                p.vy = -p.vy * 0.26;
+                p.vx += (Math.random() - 0.5) * 70;
+                p.bounces++;
+              } else {
+                p.y = hit.top - p.hh;
+                p.landed = true;
+                p.rot = Math.round(p.rot / Math.PI) * Math.PI;
+                hit.owner.settled.push(p);
+                landedCount++;
+              }
+            }
+          }
         }
       }
 
-      alive = true;
       ctx.save();
-      ctx.globalAlpha = p.alpha;
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       if (!p.landed) ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(p.wobble)));
@@ -397,10 +558,6 @@ function launchConfetti() {
       ctx.restore();
     }
 
-    if (!alive) {
-      cleanup();
-      return;
-    }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
@@ -432,7 +589,6 @@ form.onsubmit = e => {
   stopAudio();
   form.hidden = true;
   get("results").hidden = false;
-  launchConfetti();
   get("student").textContent = person;
   const ring = get("ring");
   ring.style.setProperty("--score", "0%");
@@ -479,6 +635,7 @@ form.onsubmit = e => {
   });
   get("headline").focus();
   window.scrollTo(0, 0);
+  launchConfetti();
   get("again").onclick = () => {
     stopAudio();
     if (stopConfetti) stopConfetti();
