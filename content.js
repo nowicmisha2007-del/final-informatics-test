@@ -1,159 +1,317 @@
-
-const questions=[
+const questions = [
   {
-    "title": "Какой химический элемент имеет наибольшую температуру плавления среди всех элементов?",
-    "options": [
-      "Железо",
-      "Вольфрам",
-      "Титан",
-      "Осмий"
+    type: "single",
+    title: "Кто является капитаном Пиратов Соломенной Шляпы?",
+    options: ["Ророноа Зоро", "Монки Д. Луффи", "Санджи", "Трафальгар Ло"],
+    key: 1
+  },
+  {
+    type: "multi",
+    title: "Какие из перечисленных персонажей являются членами команды Пиратов Соломенной Шляпы?",
+    options: ["Ророноа Зоро", "Нами", "Шанкс", "Усопп", "Трафальгар Ло"],
+    key: [0, 1, 3]
+  },
+  {
+    type: "audio",
+    title: "Угадайте опенинг One Piece по звучащему фрагменту. Напишите номер опенинга.",
+    hint: "Прослушайте аудио и введите номер опенинга цифрами",
+    audio: "audio-quiz-1.m4a",
+    answers: ["29"],
+    display: "29"
+  },
+  {
+    type: "single",
+    title: "Кто является отцом Гона Фрикса — известным охотником, которого Гон отправляется искать?",
+    options: ["Айзек Нетеро", "Гинг Фрикс", "Сильва Золдик", "Курапика"],
+    key: 1
+  },
+  {
+    type: "multi",
+    title: "Кто из перечисленных персонажей принадлежит к семье Золдик?",
+    options: ["Киллуа", "Сильва", "Зено", "Гон Фрикс", "Курапика"],
+    key: [0, 1, 2]
+  },
+  {
+    type: "match",
+    title: "Установите соответствие между персонажем и его ролью в «Охотнике × Охотнике».",
+    hint: "Выберите подходящее описание для каждого персонажа",
+    left: ["Гон Фрикс", "Курапика", "Киллуа Золдик", "Айзек Нетеро"],
+    choices: [
+      "председатель Ассоциации охотников",
+      "главный герой, ищущий отца",
+      "последний выживший из клана Курута",
+      "наследник семьи убийц"
     ],
-    "key": "2"
+    key: [1, 2, 3, 0]
   },
   {
-    "title": "Какой объект Солнечной системы имеет самый длинный период вращения вокруг своей оси?",
-    "options": [
-      "Меркурий",
-      "Венера",
-      "Марс",
-      "Юпитер"
+    type: "single",
+    title: "Как зовут главного героя первой части «JoJo's Bizarre Adventure»?",
+    options: ["Джонатан Джостар", "Джозеф Джостар", "Джотаро Куджо", "Джорно Джованна"],
+    key: 0
+  },
+  {
+    type: "select",
+    title: "Выберите название сверхъестественных способностей-«хранителей», которые появляются у персонажей начиная с третьей части JoJo.",
+    options: ["Нэн", "Станды", "Дьявольские плоды", "Титаны"],
+    key: 1
+  },
+  {
+    type: "text",
+    title: "Как зовут главного антагониста третьей части JoJo («Крестовый поход звёзд»), с которым сражается Джотаро?",
+    hint: "Введите имя персонажа (можно кратко)",
+    answers: ["Дио", "Дио Брандо", "DIO", "Dio Brando"],
+    display: "Дио Брандо"
+  },
+  {
+    type: "single",
+    title: "Как зовут главного героя «Саги о Винланде»?",
+    options: ["Торс", "Кнуд", "Аскеладд", "Торфинн"],
+    key: 3
+  },
+  {
+    type: "multi",
+    title: "Кто из перечисленных персонажей является родственником Торфинна?",
+    options: ["Торс", "Юльва", "Хельга", "Аскеладд", "Кнуд"],
+    key: [0, 1, 2]
+  },
+  {
+    type: "select",
+    title: "Выберите из списка землю, которую Торфинн и его спутники мечтают найти и освоить (она же вынесена в название произведения).",
+    options: ["Асгард", "Винланд", "Йомсборг", "Гренландия"],
+    key: 1
+  },
+  {
+    type: "single",
+    title: "Какое прозвище носит Эдвард Элрик?",
+    options: ["Огненный алхимик", "Кровавый алхимик", "Стальной алхимик", "Ледяной алхимик"],
+    key: 2
+  },
+  {
+    type: "match",
+    title: "Установите соответствие между персонажем и его ролью в «Стальном алхимике».",
+    hint: "Выберите подходящее описание для каждого персонажа",
+    left: ["Эдвард Элрик", "Альфонс Элрик", "Рой Мустанг", "Винри Рокбелл"],
+    choices: [
+      "подруга детства, механик-автомастер",
+      "государственный алхимик «Стальной»",
+      "Огненный алхимик, подполковник",
+      "младший брат, душа в доспехах"
     ],
-    "key": "2"
+    key: [1, 3, 2, 0]
   },
   {
-    "title": "Как называется гипотетическая частица, которая могла бы переносить гравитационное взаимодействие в квантовой теории?",
-    "options": [
-      "Бозон Хиггса",
-      "Гравитон",
-      "Фотон",
-      "Нейтрино"
-    ],
-    "key": "2"
-  },
-  {
-    "title": "Кто из значимых персонажей умер в арке Маринфорд в аниме и манге «Ван-Пис»?",
-    "options": [
-      "Портгас Д. Эйс",
-      "Эдвард Ньюгейт",
-      "Шанкс",
-      "Монки Д. Луффи",
-      "Крокодайл",
-      "Донкихот Дофламинго"
-    ],
-    "key": "1,2"
-  },
-  {
-    "title": "Какие из перечисленных утверждений о чёрных дырах являются верными?",
-    "options": [
-      "Они обладают областью, из которой свет не может выйти",
-      "Они обязательно имеют размер больше Солнца",
-      "Их существование предсказывается общей теорией относительности",
-      "Чёрные дыры можно непосредственно увидеть как обычные светящиеся объекты",
-      "На границе чёрной дыры существует горизонт событий"
-    ],
-    "key": "1,3,5"
-  },
-  {
-    "title": "Сколько граней имеет правильный додекаэдр?",
-    "options": [],
-    "key": "12"
-  },
-  {
-    "title": "Как называется самая глубокая точка Мирового океана?",
-    "options": [],
-    "key": "бездна челленджера"
-  },
-  {
-    "title": "Как называется процесс перехода вещества из газообразного состояния сразу в твёрдое, минуя жидкое?",
-    "options": [],
-    "key": "десублимация"
-  },
-  {
-    "title": "Сколько букв имеет самое большое слово в русском языке?",
-    "options": [],
-    "key": "55 букв"
-  },
-  {
-    "title": "Установите соответствие между научным объектом и областью науки, с которой он связан.",
-    "options": [],
-    "key": "б,г,в,а"
+    type: "text",
+    title: "Как называются искусственные существа в «Стальном алхимике», воплощающие семь смертных грехов (Гнев, Зависть, Жадность и другие)?",
+    hint: "Введите название одним словом",
+    answers: ["Гомункул", "Гомункулы", "Гомункулус", "Гомункулусы", "Homunculus", "Homunculi"],
+    display: "Гомункулы"
   }
 ];
-function correct(n,a){
- const s=a.join(',').trim().toLowerCase().replace(/\s+/g,' ');
- return n===9 ? /^(55|55 букв)$/.test(s) : s===questions[n-1].key;
-}
-const form=document.querySelector('#quiz');
-let page=0;
-questions.forEach(({title,options},index)=>{
- const n=index+1, multi=n===4||n===5;
- const hint=n===10?'Выберите область науки для каждого объекта':n>5?'Введите краткий ответ':multi?'Выберите все правильные ответы':'Выберите один ответ';
- const fields=n===10?['Тахион','CRISPR-Cas9','Тёмная материя','Теломеры'].map(x=>`<label class="row">${x}<select required name="q10"><option value="">Выберите…</option><option value="а">Генетика</option><option value="б">Теоретическая физика</option><option value="в">Астрономия и космология</option><option value="г">Молекулярная биология</option></select></label>`).join(''):
- n>5?`<input required pattern=".*\\S.*" aria-label="Ваш ответ" name="q${n}" placeholder="Ваш ответ">`:
- options.map((x,j)=>`<label><input type="${multi?'checkbox':'radio'}" ${multi?'':'required'} name="q${n}" value="${j+1}">${x}</label>`).join('');
- form.insertAdjacentHTML('beforeend',`<fieldset hidden disabled><legend>Вопрос ${n} из 10</legend><nav>${'<i class="on"></i>'.repeat(n)+'<i></i>'.repeat(10-n)}</nav><h1>${title}</h1><small>${hint}</small>${fields}<footer><button type="button" class="knopka" onclick="show(page-1)">← Назад</button><button class="knopka">${n===10?'Результат':'Далее →'}</button></footer></fieldset>`);
-});
-function show(n){
- page=n;
- form.querySelectorAll('fieldset').forEach((el,i)=>el.hidden=el.disabled=i!==n);
- window.scrollTo(0,0);
-}
-form.onsubmit=e=>{
- e.preventDefault();
- if([4,5].includes(page)&&!form.querySelector('fieldset:not([hidden]) input:checked')) {
- const box=form.querySelector('fieldset:not([hidden]) input');
- box.setCustomValidity('Выберите хотя бы один ответ');box.reportValidity();box.setCustomValidity('');return;
- }
- if(page<10)return show(page+1);
- form.querySelectorAll('fieldset').forEach(el=>el.disabled=false);
- const data=new FormData(form);
- const errors=questions.map((q,i)=>i+1).filter(n=>!correct(n,data.getAll('q'+n)));
- const person=['surname','first','middle','group'].map(k=>data.get(k).trim()).filter(Boolean).join(' ');
- const score=10-errors.length;
 
- const get=id=>document.getElementById(id);
- form.hidden=true;
- get('results').hidden=false;
- get('student').textContent=person;
- get('ring').style.setProperty('--score',score*10+'%');
- get('percent').textContent=score*10+'%';
- get('headline').textContent=score===10?'Все ответы верны!':score>=8?'Отличный результат!':'Тест завершён';
- get('points').textContent='Верно: '+score+' из 10  ·  Ошибок: '+errors.length;
- const review=get('review');
- review.replaceChildren();
- questions.forEach((q,i)=>{
-   const n=i+1, wrong=errors.includes(n);
-   const item=document.createElement('details');
-   if(wrong)item.className='miss';
-   const summary=document.createElement('summary');
-   const badge=document.createElement('span');
-   badge.textContent=wrong?'Ошибка':'✓ Верно';
-   summary.append(badge,'Вопрос '+n);
-   item.append(summary);
-   function line(value){
-     const p=document.createElement('p');
-     p.textContent=value;
-     item.append(p);
-   }
-   function format(values){
-     if(n===10)return values.map((v,j)=>{
-       const select=form.querySelectorAll('select[name=q10]')[j];
-       return select.parentElement.firstChild.textContent+' — '+select.querySelector('option[value="'+v+'"]').textContent;
-     }).join(' • ');
-     return values.map(v=>q.options.length?q.options[Number(v)-1]:v).join(', ');
-   }
-   line(q.title);
-   line('Ваш ответ: '+format(data.getAll('q'+n)));
-   if(wrong)line('Правильный ответ: '+format(q.key.split(',')));
-   review.append(item);
- });
- get('headline').focus();
- window.scrollTo(0,0);
- get('again').onclick=()=>{
-   form.reset();
-   for(const k of ['surname','first','middle','group'])form.elements.namedItem(k).value=data.get(k);
-   get('results').hidden=true;
-   form.hidden=false;
-   show(0);
- };
+const LETTERS = ["а", "б", "в", "г", "д", "е"];
+const HINTS = {
+  single: "Выберите один ответ",
+  multi: "Выберите все правильные ответы",
+  text: "Введите краткий ответ",
+  audio: "Прослушайте аудио и введите ответ",
+  select: "Выберите ответ из списка",
+  match: "Установите соответствие"
+};
+
+function norm(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[^a-zа-я0-9]+/gi, " ")
+    .trim();
+}
+
+function isCorrect(q, n, data) {
+  const name = "q" + n;
+  if (q.type === "single") {
+    const values = data.getAll(name);
+    return values.length === 1 && Number(values[0]) === q.key;
+  }
+  if (q.type === "multi") {
+    const values = data.getAll(name).map(Number).sort((a, b) => a - b);
+    const expected = [...q.key].sort((a, b) => a - b);
+    return values.length === expected.length && values.every((v, i) => v === expected[i]);
+  }
+  if (q.type === "text" || q.type === "audio") {
+    const value = norm(data.get(name));
+    return value !== "" && q.answers.some(answer => norm(answer) === value);
+  }
+  if (q.type === "select") {
+    const value = data.get(name);
+    return value !== null && value !== "" && Number(value) === q.key;
+  }
+  if (q.type === "match") {
+    return q.left.every((_, i) => {
+      const value = data.get(name + "_" + i);
+      return value !== null && value !== "" && Number(value) === q.key[i];
+    });
+  }
+  return false;
+}
+
+function formatUser(q, n, data) {
+  const name = "q" + n;
+  if (q.type === "single" || q.type === "select") {
+    const value = data.get(name);
+    return value !== null && value !== "" ? q.options[Number(value)] : "—";
+  }
+  if (q.type === "multi") {
+    const values = data.getAll(name);
+    return values.length ? values.map(v => q.options[Number(v)]).join(", ") : "—";
+  }
+  if (q.type === "text" || q.type === "audio") {
+    return (data.get(name) || "").trim() || "—";
+  }
+  if (q.type === "match") {
+    return q.left.map((left, i) => {
+      const value = data.get(name + "_" + i);
+      const choice = value !== null && value !== "" ? q.choices[Number(value)] : "—";
+      return left + " — " + choice;
+    }).join("\n");
+  }
+  return "";
+}
+
+function formatCorrect(q) {
+  if (q.type === "single" || q.type === "select") return q.options[q.key];
+  if (q.type === "multi") return q.key.map(i => q.options[i]).join(", ");
+  if (q.type === "text" || q.type === "audio") return q.display;
+  if (q.type === "match") {
+    return q.left.map((left, i) => left + " — " + q.choices[q.key[i]]).join("\n");
+  }
+  return "";
+}
+
+function fieldsFor(q, n) {
+  const name = "q" + n;
+  if (q.type === "single") {
+    return q.options.map((option, j) =>
+      `<label><input type="radio" required name="${name}" value="${j}">${option}</label>`
+    ).join("");
+  }
+  if (q.type === "multi") {
+    return q.options.map((option, j) =>
+      `<label><input type="checkbox" name="${name}" value="${j}">${option}</label>`
+    ).join("");
+  }
+  if (q.type === "text") {
+    return `<input required pattern=".*\\S.*" aria-label="Ваш ответ" name="${name}" placeholder="Ваш ответ" autocomplete="off">`;
+  }
+  if (q.type === "audio") {
+    return `<audio controls preload="metadata" src="${q.audio}"></audio><input required pattern="\\d+" inputmode="numeric" aria-label="Номер опенинга" name="${name}" placeholder="Номер опенинга" autocomplete="off">`;
+  }
+  if (q.type === "select") {
+    return `<select required aria-label="Выберите ответ" name="${name}"><option value="">Выберите…</option>${
+      q.options.map((option, j) => `<option value="${j}">${option}</option>`).join("")
+    }</select>`;
+  }
+  if (q.type === "match") {
+    return q.left.map((left, i) =>
+      `<label class="row">${left}<select required name="${name}_${i}"><option value="">Выберите…</option>${
+        q.choices.map((choice, j) => `<option value="${j}">${choice}</option>`).join("")
+      }</select></label>`
+    ).join("");
+  }
+  return "";
+}
+
+const form = document.querySelector("#quiz");
+const total = questions.length;
+let page = 0;
+
+questions.forEach((q, index) => {
+  const n = index + 1;
+  const hint = q.hint || HINTS[q.type];
+  const back = `<button type="button" class="knopka" onclick="show(page-1)">← Назад</button>`;
+  form.insertAdjacentHTML("beforeend",
+    `<fieldset hidden disabled><legend>Вопрос ${n} из ${total}</legend><nav>${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(total - n)}</nav><h1>${q.title}</h1><small>${hint}</small>${fieldsFor(q, n)}<footer>${back}<button class="knopka">${n === total ? "Результат" : "Далее →"}</button></footer></fieldset>`
+  );
+});
+
+function stopAudio() {
+  form.querySelectorAll("audio").forEach(a => {
+    a.pause();
+    a.currentTime = 0;
+  });
+}
+
+function show(n) {
+  if (n < 0 || n > total) return;
+  page = n;
+  form.querySelectorAll("fieldset").forEach((el, i) => {
+    el.hidden = el.disabled = i !== n;
+    if (i !== n) el.querySelectorAll("audio").forEach(a => a.pause());
+  });
+  window.scrollTo(0, 0);
+}
+
+form.onsubmit = e => {
+  e.preventDefault();
+  if (page === 0) return show(1);
+  const current = form.querySelector("fieldset:not([hidden])");
+  const q = questions[page - 1];
+  if (q.type === "multi" && !current.querySelector("input:checked")) {
+    const box = current.querySelector("input");
+    box.setCustomValidity("Выберите хотя бы один ответ");
+    box.reportValidity();
+    box.setCustomValidity("");
+    return;
+  }
+  if (page < total) return show(page + 1);
+  form.querySelectorAll("fieldset").forEach(el => {
+    el.disabled = false;
+  });
+  const data = new FormData(form);
+  const errors = questions.map((_, i) => i + 1).filter(n => !isCorrect(questions[n - 1], n, data));
+  const person = ["surname", "first", "middle", "group"].map(k => data.get(k).trim()).filter(Boolean).join(" ");
+  const score = total - errors.length;
+  const percent = Math.round(score * 100 / total);
+
+  const get = id => document.getElementById(id);
+  stopAudio();
+  form.hidden = true;
+  get("results").hidden = false;
+  get("student").textContent = person;
+  get("ring").style.setProperty("--score", percent + "%");
+  get("percent").textContent = percent + "%";
+  get("headline").textContent = score === total ? "Все ответы верны!" : score >= Math.ceil(total * 0.8) ? "Отличный результат!" : "Тест завершён";
+  get("points").textContent = `Верно: ${score} из ${total}  ·  Ошибок: ${errors.length}`;
+  const review = get("review");
+  review.replaceChildren();
+  questions.forEach((item, i) => {
+    const n = i + 1;
+    const wrong = errors.includes(n);
+    const detail = document.createElement("details");
+    if (wrong) detail.className = "miss";
+    const summary = document.createElement("summary");
+    const badge = document.createElement("span");
+    badge.textContent = wrong ? "Ошибка" : "✓ Верно";
+    summary.append(badge, "Вопрос " + n);
+    detail.append(summary);
+    function line(value) {
+      const p = document.createElement("p");
+      p.textContent = value;
+      detail.append(p);
+    }
+    line(item.title);
+    line("Ваш ответ: " + formatUser(item, n, data));
+    if (wrong) line("Правильный ответ: " + formatCorrect(item));
+    review.append(detail);
+  });
+  get("headline").focus();
+  window.scrollTo(0, 0);
+  get("again").onclick = () => {
+    stopAudio();
+    form.reset();
+    for (const k of ["surname", "first", "middle", "group"]) form.elements.namedItem(k).value = data.get(k);
+    get("results").hidden = true;
+    form.hidden = false;
+    show(0);
+  };
 };

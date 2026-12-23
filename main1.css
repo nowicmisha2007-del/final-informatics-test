@@ -93,7 +93,10 @@ summary{cursor:pointer;padding:12px}
 summary:hover{background:#ffffff12}
 summary span{float:right;color:#a6edc4;font-weight:bold}
 .miss span,.miss p:last-child{color:#ffc4da}
-details p{padding:0 14px 12px;margin:0}
+details p{padding:0 14px 12px;margin:0;white-space:pre-line}
+.knopka:disabled{opacity:.35;cursor:default;pointer-events:none}
+fieldset>input,fieldset>select{margin-top:4px}
+audio{width:100%;margin:6px 0 12px;border-radius:8px}
 #again{width:100%;background:#ffc4da;color:#193b30;margin-top:20px}
 #again:hover{background:#ffe5ef}
 @media(max-width:540px){.summary{flex-direction:column;text-align:center;gap:12px}summary{font-size:14px}}
