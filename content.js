@@ -224,6 +224,7 @@ function fieldsFor(q, n) {
 const form = document.querySelector("#quiz");
 const total = questions.length;
 let page = 0;
+let enterTimer = 0;
 
 questions.forEach((q, index) => {
   const n = index + 1;
@@ -241,13 +242,26 @@ function stopAudio() {
   });
 }
 
-function show(n) {
+function show(n, dir) {
   if (n < 0 || n > total) return;
+  const prev = page;
+  const forward = dir === undefined ? n >= prev : dir;
   page = n;
+  clearTimeout(enterTimer);
   form.querySelectorAll("fieldset").forEach((el, i) => {
-    el.hidden = el.disabled = i !== n;
-    if (i !== n) el.querySelectorAll("audio").forEach(a => a.pause());
+    const active = i === n;
+    el.classList.remove("enter-next", "enter-prev");
+    el.hidden = el.disabled = !active;
+    if (!active) el.querySelectorAll("audio").forEach(a => a.pause());
   });
+  const active = form.querySelectorAll("fieldset")[n];
+  if (active) {
+    void active.offsetWidth;
+    active.classList.add(forward ? "enter-next" : "enter-prev");
+    enterTimer = setTimeout(() => {
+      active.classList.remove("enter-next", "enter-prev");
+    }, 800);
+  }
   window.scrollTo(0, 0);
 }
 
@@ -278,8 +292,24 @@ form.onsubmit = e => {
   form.hidden = true;
   get("results").hidden = false;
   get("student").textContent = person;
-  get("ring").style.setProperty("--score", percent + "%");
-  get("percent").textContent = percent + "%";
+  const ring = get("ring");
+  ring.style.setProperty("--score", "0%");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ring.style.setProperty("--score", percent + "%");
+  }));
+  const percentEl = get("percent");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    percentEl.textContent = percent + "%";
+  } else {
+    const started = performance.now();
+    const tick = now => {
+      const progress = Math.min(1, (now - started) / 900);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      percentEl.textContent = Math.round(percent * eased) + "%";
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   get("headline").textContent = score === total ? "Все ответы верны!" : score >= Math.ceil(total * 0.8) ? "Отличный результат!" : "Тест завершён";
   get("points").textContent = `Верно: ${score} из ${total}  ·  Ошибок: ${errors.length}`;
   const review = get("review");
@@ -302,6 +332,7 @@ form.onsubmit = e => {
     line(item.title);
     line("Ваш ответ: " + formatUser(item, n, data));
     if (wrong) line("Правильный ответ: " + formatCorrect(item));
+    detail.style.setProperty("--i", i);
     review.append(detail);
   });
   get("headline").focus();
@@ -312,6 +343,6 @@ form.onsubmit = e => {
     for (const k of ["surname", "first", "middle", "group"]) form.elements.namedItem(k).value = data.get(k);
     get("results").hidden = true;
     form.hidden = false;
-    show(0);
+    show(0, true);
   };
 };

@@ -102,3 +102,77 @@ body{grid-template-rows:1fr auto}
 #again{width:100%;background:#ffc4da;color:#193b30;margin-top:20px}
 #again:hover{background:#ffe5ef}
 @media(max-width:540px){.summary{flex-direction:column;text-align:center;gap:12px}summary{font-size:14px}}
+
+/* плавные переходы и анимации */
+@keyframes questionNext{
+  from{opacity:0;transform:translateX(44px) scale(.985)}
+  to{opacity:1;transform:translateX(0) scale(1)}
+}
+@keyframes questionPrev{
+  from{opacity:0;transform:translateX(-44px) scale(.985)}
+  to{opacity:1;transform:translateX(0) scale(1)}
+}
+@keyframes itemIn{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes barGrow{
+  from{transform:scaleX(.25);opacity:.35}
+  to{transform:scaleX(1);opacity:1}
+}
+@keyframes pick{
+  0%{transform:scale(1)}
+  45%{transform:scale(1.015)}
+  100%{transform:scale(1)}
+}
+@keyframes resultsIn{
+  from{opacity:0;transform:translateY(26px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.TEST form > fieldset.enter-next{animation:questionNext .46s cubic-bezier(.22,1,.36,1) both}
+.TEST form > fieldset.enter-prev{animation:questionPrev .46s cubic-bezier(.22,1,.36,1) both}
+:is(.enter-next,.enter-prev) > *:not(legend){animation:itemIn .4s cubic-bezier(.22,1,.36,1) both}
+:is(.enter-next,.enter-prev) > *:nth-child(2){animation-delay:.03s}
+:is(.enter-next,.enter-prev) > *:nth-child(3){animation-delay:.06s}
+:is(.enter-next,.enter-prev) > *:nth-child(4){animation-delay:.1s}
+:is(.enter-next,.enter-prev) > *:nth-child(5){animation-delay:.13s}
+:is(.enter-next,.enter-prev) > *:nth-child(6){animation-delay:.16s}
+:is(.enter-next,.enter-prev) > *:nth-child(7){animation-delay:.19s}
+:is(.enter-next,.enter-prev) > *:nth-child(8){animation-delay:.22s}
+:is(.enter-next,.enter-prev) > *:nth-child(9){animation-delay:.25s}
+:is(.enter-next,.enter-prev) > *:nth-child(10){animation-delay:.28s}
+:is(.enter-next,.enter-prev) > *:nth-child(11){animation-delay:.31s}
+:is(.enter-next,.enter-prev) > *:nth-child(12){animation-delay:.34s}
+:is(.enter-next,.enter-prev) nav i.on{animation:barGrow .5s cubic-bezier(.22,1,.36,1) both;transform-origin:left center}
+nav i{transition:background-color .3s ease,transform .3s ease}
+
+label{transition:background-color .22s ease,box-shadow .22s ease,transform .22s ease}
+label:hover{transform:translateY(-1px);box-shadow:0 6px 14px #0005}
+label:active{transform:scale(.995)}
+label:has(:checked){animation:pick .28s ease}
+input,select{transition:background-color .2s ease,box-shadow .2s ease}
+input:hover,select:hover{background:#fff}
+input:focus-visible,select:focus-visible,button:focus-visible,audio:focus-visible{outline:3px solid #ffc5da;outline-offset:2px}
+
+.knopka{transition:background-color .25s ease,box-shadow .25s ease,transform .18s ease}
+.knopka:hover{transform:translateY(-2px)}
+.knopka:active{transform:translateY(1px) scale(.98)}
+.knopka:disabled{transform:none}
+
+@property --score{syntax:'<percentage>';inherits:false;initial-value:0%}
+#ring{transition:--score 1s cubic-bezier(.22,1,.36,1)}
+#results:not([hidden]){animation:resultsIn .5s cubic-bezier(.22,1,.36,1) both}
+.summary > *{animation:itemIn .5s .12s cubic-bezier(.22,1,.36,1) both}
+#review details{animation:itemIn .38s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 35ms + 140ms)}
+#review details[open] p{animation:fadeUp .22s ease both}
+#results:not([hidden]) #again{animation:itemIn .4s .35s cubic-bezier(.22,1,.36,1) both}
+summary{transition:background-color .2s ease}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0s !important;transition-duration:.001ms !important}
+}
