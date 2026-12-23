@@ -1,20 +1,55 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Тест по аниме и манге</title>
-<link rel="icon" type="image/png" href="favicon.png"><link rel="stylesheet" href="main1.css"></head><body>
-<main class="fob TEST"><form id="quiz" autocomplete="off">
-<fieldset><legend>Тест по аниме и манге</legend>
-<header>Введите личные данные <span>15 вопросов</span></header>
-<label class="row">Фамилия<input name="surname"></label><label class="row">Имя<input name="first"></label><label class="row">Отчество<input name="middle"></label>
-<label class="row">Группа<select name="group"><option>ИИб-251<option>ЦСб-251<option>ИАб-251</select></label>
-<footer><button class="knopka" type="reset">Очистить</button><button class="knopka">Начать тест →</button></footer></fieldset>
-</form>
-<section id="results" hidden>
-<header>Тест по аниме и манге <span>Итоги</span></header>
-<div class="summary">
-<div id="ring"><strong id="percent"></strong></div>
-<div><div id="student"></div><h1 tabindex="-1" id="headline"></h1><div id="points"></div></div>
-</div>
-<h2>Разбор ответов</h2>
-<div id="review"></div>
-<button class="knopka" id="again">Пройти ещё раз ↻</button>
-</section></main>
-<script src="content.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тест по аниме и манге</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="main1.css">
+</head>
+<body>
+  <main class="fob TEST">
+    <form id="quiz" autocomplete="off">
+      <fieldset>
+        <legend>Тест по аниме и манге</legend>
+        <header>Введите личные данные <span>15 вопросов</span></header>
+        <label class="row">Фамилия<input name="surname"></label>
+        <label class="row">Имя<input name="first"></label>
+        <label class="row">Отчество<input name="middle"></label>
+        <label class="row">Группа
+          <select name="group">
+            <option>ИИб-251</option>
+            <option>ЦСб-251</option>
+            <option>ИАб-251</option>
+          </select>
+        </label>
+        <footer>
+          <button class="knopka" type="reset">Очистить</button>
+          <button class="knopka">Начать тест →</button>
+        </footer>
+      </fieldset>
+    </form>
+
+    <section id="results" hidden>
+      <header>Тест по аниме и манге <span>Итоги</span></header>
+      <div class="summary">
+        <div id="ring"><strong id="percent"></strong></div>
+        <div>
+          <div id="student"></div>
+          <h1 tabindex="-1" id="headline"></h1>
+          <div id="points"></div>
+        </div>
+      </div>
+      <h2>Разбор ответов</h2>
+      <div id="review"></div>
+      <button class="knopka" id="again">Пройти ещё раз ↻</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Тест по аниме и манге · 15 вопросов
+  </footer>
+
+  <script src="content.js"></script>
+</body>
+</html>

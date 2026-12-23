@@ -97,6 +97,8 @@ details p{padding:0 14px 12px;margin:0;white-space:pre-line}
 .knopka:disabled{opacity:.35;cursor:default;pointer-events:none}
 fieldset>input,fieldset>select{margin-top:4px}
 audio{width:100%;margin:6px 0 12px;border-radius:8px}
+body{grid-template-rows:1fr auto}
+.site-footer{display:block;margin:14px auto 0;padding:0 12px;max-width:800px;text-align:center;font-size:13px;line-height:1.4;color:#fff;opacity:.8}
 #again{width:100%;background:#ffc4da;color:#193b30;margin-top:20px}
 #again:hover{background:#ffe5ef}
 @media(max-width:540px){.summary{flex-direction:column;text-align:center;gap:12px}summary{font-size:14px}}
