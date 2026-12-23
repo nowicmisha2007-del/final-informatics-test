@@ -270,11 +270,20 @@ function launchConfetti() {
   if (stopConfetti) stopConfetti();
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const host = document.getElementById("results");
-  if (!host || host.hidden) return;
+  const main = document.querySelector("main.fob");
+  if (!main) return;
+  const mr = main.getBoundingClientRect();
+  if (mr.width < 40 || mr.height < 40) return;
 
-  const viewW = window.innerWidth;
-  const viewH = window.innerHeight;
+  // Зелёный блок — препятствие: конфетти обтекает его сверху и с боков,
+  // но никогда не попадает внутрь.
+  const block = {
+    left: mr.left - 2,
+    right: mr.right + 2,
+    top: mr.top - 2,
+    bottom: mr.bottom + 2
+  };
+
   const canvas = document.createElement("canvas");
   canvas.className = "confetti-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -282,9 +291,9 @@ function launchConfetti() {
   const ctx = canvas.getContext("2d");
   const colors = ["#ffc4da", "#ffaccb", "#a6edc4", "#96dfce", "#ffd166", "#a49ae5", "#ff995b", "#fff6dd"];
   const pieces = [];
-  const targets = [];
-  let width = viewW;
-  let height = viewH;
+  const settled = [];
+  let width = window.innerWidth;
+  let height = window.innerHeight;
   let raf = 0;
   let stopped = false;
 
@@ -298,119 +307,40 @@ function launchConfetti() {
     canvas.style.height = height + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-
   resize();
   window.addEventListener("resize", resize);
 
-  // Видимые элементы страницы, на которые будет оседать конфетти.
-  // На время измерения отключаем входные анимации, чтобы взять финальные координаты.
-  host.classList.add("measuring");
-  try {
-    const addRect = el => {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (r.width < 16 || r.height < 6 || r.bottom < 0 || r.top > viewH) return;
-      const w = r.width;
-      const n = Math.max(1, Math.min(4, Math.round(w / 190)));
-      const clusters = [];
-      for (let i = 0; i < n; i++) {
-        clusters.push({
-          x: r.left + w * (i + 0.5 + (Math.random() - 0.5) * 0.35) / n,
-          spread: Math.min(28, (w / n) * 0.3)
-        });
-      }
-      targets.push({
-        kind: "rect",
-        left: r.left,
-        right: r.right,
-        top: r.top,
-        clusters,
-        settled: [],
-        weight: Math.max(1.5, Math.sqrt(w) / 9)
-      });
-    };
-
-    addRect(host.querySelector(":scope > header"));
-    for (const id of ["student", "headline", "points"]) addRect(document.getElementById(id));
-    addRect(host.querySelector("h2"));
-    host.querySelectorAll("#review details").forEach(addRect);
-    addRect(document.getElementById("again"));
-    addRect(document.querySelector(".site-footer"));
-
-    const ring = document.getElementById("ring");
-    if (ring) {
-      const r = ring.getBoundingClientRect();
-      if (r.width > 20 && r.bottom > 0 && r.top < viewH) {
-        const cx = r.left + r.width / 2;
-        targets.push({
-          kind: "circle",
-          cx,
-          cy: r.top + r.height / 2,
-          r: Math.min(r.width, r.height) / 2,
-          clusters: [{ x: cx, spread: Math.min(22, r.width * 0.14) }],
-          settled: [],
-          weight: 1.8
-        });
-      }
-    }
-  } finally {
-    host.classList.remove("measuring");
+  function inBlock(x, y, pad) {
+    return x + pad > block.left && x - pad < block.right && y + pad > block.top && y - pad < block.bottom;
   }
 
-  const floor = {
-    kind: "floor",
-    clusters: [],
-    settled: [],
-    weight: 4.5
-  };
-  const floorClusters = Math.max(2, Math.min(6, Math.round(width / 230)));
-  for (let i = 0; i < floorClusters; i++) {
-    floor.clusters.push({
-      x: width * (i + 0.5 + (Math.random() - 0.5) * 0.3) / floorClusters,
-      spread: 26
-    });
-  }
-  targets.push(floor);
-
-  const totalWeight = targets.reduce((sum, t) => sum + t.weight, 0);
-  function pickTarget() {
-    let r = Math.random() * totalWeight;
-    for (const t of targets) {
-      r -= t.weight;
-      if (r <= 0) return t;
-    }
-    return floor;
-  }
-
-  const count = Math.min(210, Math.max(110, Math.round(width / 7)));
+  const count = Math.min(420, Math.max(120, Math.round(width / 6.5)));
+  const fallScale = Math.max(1, height / 820);
   for (let i = 0; i < count; i++) {
-    const target = pickTarget();
-    const cluster = target.clusters[Math.floor(Math.random() * target.clusters.length)];
     const size = 6 + Math.random() * 9;
     const h = size * (0.5 + Math.random() * 0.9);
     const shape = Math.random() < 0.22 ? "circle" : "rect";
     const halfW = size / 2;
-    let x = cluster.x + (Math.random() + Math.random() + Math.random() - 1.5) * cluster.spread;
-    if (target.kind === "rect") x = Math.min(target.right - halfW - 2, Math.max(target.left + halfW + 2, x));
-    else if (target.kind === "circle") x = Math.min(target.cx + target.r * 0.36, Math.max(target.cx - target.r * 0.36, x));
-    else x = Math.min(width - halfW - 2, Math.max(halfW + 2, x));
+    const rad = Math.hypot(size, shape === "circle" ? size : h) / 2;
     pieces.push({
-      x,
-      y: -24 - Math.random() * 110,
+      x: halfW + 4 + Math.random() * Math.max(1, width - size - 8),
+      y: -24 - Math.random() * 120,
       w: size,
       h,
       halfW,
       hh: (shape === "circle" ? size : h) * 0.45,
-      vx: (Math.random() - 0.5) * 120,
-      vy: 90 + Math.random() * 170,
-      gravity: 440 + Math.random() * 170,
-      sway: 14 + Math.random() * 28,
+      rad,
+      vx: (Math.random() - 0.5) * 90,
+      vy: (90 + Math.random() * 170) * Math.sqrt(fallScale),
+      gravity: (440 + Math.random() * 170) * fallScale,
+      sway: 12 + Math.random() * 26,
       wobble: Math.random() * Math.PI * 2,
       wobbleSpeed: 2.2 + Math.random() * 3.2,
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 7,
-      delay: Math.random() * 800,
-      target,
+      delay: Math.random() * 650,
+      sliding: false,
+      slideDir: 0,
       bounces: 0,
       landed: false,
       color: colors[Math.floor(Math.random() * colors.length)],
@@ -418,31 +348,20 @@ function launchConfetti() {
     });
   }
 
-  function findHit(p, prevBottom, nextBottom) {
+  function findLanding(p, prevBottom, nextBottom) {
     let hit = null;
-    const test = (top, owner, pilePiece) => {
+    const test = (top, owner) => {
       if (top < prevBottom - 1.5 || top > nextBottom) return;
-      if (!hit || top < hit.top) hit = { top, owner, pilePiece };
+      const y = top - p.hh;
+      if (inBlock(p.x, y, p.rad)) return;
+      if (!hit || top < hit.top) hit = { top, owner };
     };
-
-    const t = p.target;
-    if (t.kind === "circle") {
-      const dx = p.x - t.cx;
-      if (Math.abs(dx) <= t.r * 0.62) test(t.cy - Math.sqrt(Math.max(0, t.r * t.r - dx * dx)), t, null);
-    } else if (t.kind === "rect") {
-      if (p.x >= t.left && p.x <= t.right) test(t.top, t, null);
+    test(height - 4, null);
+    for (const b of settled) {
+      const overlap = p.halfW + b.halfW - Math.abs(p.x - b.x);
+      if (overlap < Math.min(p.w, b.w) * 0.32) continue;
+      test(b.y - b.hh, b);
     }
-    test(height - 4, floor, null);
-
-    const scan = owner => {
-      for (const b of owner.settled) {
-        const overlap = p.halfW + b.halfW - Math.abs(p.x - b.x);
-        if (overlap < Math.min(p.w, b.w) * 0.3) continue;
-        test(b.y - b.hh, owner, b);
-      }
-    };
-    scan(floor);
-    if (t !== floor) scan(t);
     return hit;
   }
 
@@ -471,70 +390,90 @@ function launchConfetti() {
     if (!allLandedAt && landedCount === pieces.length) allLandedAt = now;
     if (!fadeFrom) {
       if (allLandedAt && now - allLandedAt >= 1000) fadeFrom = now;
-      else if (elapsed > 7500) fadeFrom = now;
+      else if (elapsed > 9000) fadeFrom = now;
     }
     let fade = 1;
     if (fadeFrom) {
-      fade = Math.max(0, 1 - (now - fadeFrom) / 650);
+      fade = Math.max(0, 1 - (now - fadeFrom) / 600);
       if (fade <= 0) {
         cleanup();
         return;
       }
     }
     ctx.globalAlpha = fade;
+    const midX = (block.left + block.right) / 2;
 
     for (const p of pieces) {
       if (elapsed < p.delay) continue;
 
       if (!p.landed) {
-        p.vy += p.gravity * dt;
-        p.vx *= Math.pow(0.992, dt * 60);
-        p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
-        p.wobble += p.wobbleSpeed * dt;
-        p.rot += p.rotSpeed * dt;
+        if (p.sliding) {
+          // Скользит по верхней кромке блока к ближайшему краю и падает с него.
+          p.vx += p.slideDir * 1450 * dt;
+          if (Math.abs(p.vx) > 680) p.vx = p.slideDir * 680;
+          p.x += p.vx * dt;
+          p.wobble += p.wobbleSpeed * 0.6 * dt;
+          p.rot += p.slideDir * (3.5 + p.wobbleSpeed * 0.4) * dt;
+          p.y = block.top - p.rad - 1;
+          if (p.slideDir < 0 ? p.x <= block.left - p.rad - 1 : p.x >= block.right + p.rad + 1) {
+            p.x = p.slideDir < 0 ? block.left - p.rad - 1 : block.right + p.rad + 1;
+            p.sliding = false;
+            p.vy = 40 + Math.random() * 60;
+            p.vx = p.slideDir * (55 + Math.random() * 100);
+            p.rotSpeed = (Math.random() - 0.5) * 8;
+          }
+        } else {
+          const prevY = p.y;
+          p.vy += p.gravity * dt;
+          p.vx *= Math.pow(0.992, dt * 60);
+          p.x += (p.vx + Math.sin(p.wobble) * p.sway) * dt;
+          p.y += p.vy * dt;
+          p.wobble += p.wobbleSpeed * dt;
+          p.rot += p.rotSpeed * dt;
 
-        if (p.x < 8) {
-          p.x = 8;
-          p.vx = Math.abs(p.vx) * 0.45;
-        } else if (p.x > width - 8) {
-          p.x = width - 8;
-          p.vx = -Math.abs(p.vx) * 0.45;
-        }
+          if (p.x < p.rad + 4) {
+            p.x = p.rad + 4;
+            p.vx = Math.abs(p.vx) * 0.45;
+          } else if (p.x > width - p.rad - 4) {
+            p.x = width - p.rad - 4;
+            p.vx = -Math.abs(p.vx) * 0.45;
+          }
 
-        const prevBottom = p.y + p.hh;
-        p.y += p.vy * dt;
-        const nextBottom = p.y + p.hh;
-
-        if (p.vy > 0) {
-          const hit = findHit(p, prevBottom, nextBottom);
-          if (hit) {
-            let slide = false;
-            if (!hit.pilePiece && hit.owner.kind === "rect") {
-              const t = hit.owner;
-              const edge = Math.min(p.halfW * 0.9, (t.right - t.left) * 0.2);
-              const nearLeft = p.x - t.left < edge;
-              const nearRight = t.right - p.x < edge;
-              if (nearLeft || nearRight) {
-                // задел самый край — соскальзывает и падает дальше
-                slide = true;
-                p.x = nearLeft ? t.left - 1 : t.right + 1;
-                p.vx = (nearLeft ? -1 : 1) * (45 + Math.random() * 45);
-                p.y = hit.top - p.hh;
-                p.target = floor;
-              }
+          const spanX = p.x + p.rad > block.left && p.x - p.rad < block.right;
+          if (spanX && p.vy > 0 && prevY + p.rad <= block.top + 1.5 && p.y + p.rad >= block.top) {
+            // Попало на верх блока — не приземляется, а соскальзывает в сторону.
+            p.y = block.top - p.rad - 1;
+            p.vy = 0;
+            p.sliding = true;
+            p.slideDir = p.x < midX ? -1 : 1;
+            p.vx = p.slideDir * (70 + Math.random() * 80);
+            p.rotSpeed = (Math.random() - 0.5) * 6;
+          } else if (spanX && p.y + p.rad > block.top && p.y - p.rad < block.bottom) {
+            // Боковая стенка блока: мягко отталкивает в сторону.
+            if (p.x < midX) {
+              p.x = block.left - p.rad - 1;
+              if (p.vx > 0) p.vx = -Math.abs(p.vx) * 0.35;
+              p.vx -= 30 * dt;
+            } else {
+              p.x = block.right + p.rad + 1;
+              if (p.vx < 0) p.vx = Math.abs(p.vx) * 0.35;
+              p.vx += 30 * dt;
             }
-            if (!slide) {
-              if (!hit.pilePiece && hit.owner.kind === "rect" && p.bounces === 0 && p.vy > 330 && Math.random() < 0.3) {
-                // лёгкий отскок от поверхности
+          } else if (p.vy > 0) {
+            const prevBottom = prevY + p.hh;
+            const nextBottom = p.y + p.hh;
+            const hit = findLanding(p, prevBottom, nextBottom);
+            if (hit) {
+              if (p.bounces === 0 && p.vy > 380 && Math.random() < 0.25) {
                 p.y = hit.top - p.hh;
-                p.vy = -p.vy * 0.26;
-                p.vx += (Math.random() - 0.5) * 70;
+                p.vy = -p.vy * 0.22;
+                p.vx += (Math.random() - 0.5) * 60;
                 p.bounces++;
               } else {
                 p.y = hit.top - p.hh;
                 p.landed = true;
                 p.rot = Math.round(p.rot / Math.PI) * Math.PI;
-                hit.owner.settled.push(p);
+                settled.push(p);
                 landedCount++;
               }
             }
@@ -562,7 +501,6 @@ function launchConfetti() {
   }
   raf = requestAnimationFrame(frame);
 }
-
 form.onsubmit = e => {
   e.preventDefault();
   if (page === 0) return show(1);
